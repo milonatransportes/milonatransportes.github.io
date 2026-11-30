@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milona Painel</title>
+<meta name="apple-mobile-web-app-title" content="Milona Painel">
+<meta name="theme-color" content="#0B3A5B">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<style>
+  :root { --azul: #0B3A5B; --laranja: #F28C28; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         background: var(--azul); color: #fff; font-family: Arial, Helvetica, sans-serif; text-align: center; padding: 0 16px; box-sizing: border-box; }
+  img { width: 96px; height: 96px; border-radius: 20px; }
+  h1 { font-size: 22px; margin: 16px 0 4px; }
+  p { opacity: .8; margin: 4px 0 20px; }
+  a.btn { display: inline-block; background: var(--laranja); color: #fff; font-size: 18px; font-weight: bold;
+          padding: 16px 26px; border-radius: 12px; text-decoration: none; }
+  .erro { color: #FFD2D2; }
+</style>
+</head>
+<body>
+  <img src="icone-192.png" alt="">
+  <h1>📊 Milona – Painel Geral</h1>
+  <p id="msg">Abrindo o painel do mês atual…</p>
+  <a class="btn" id="btn" href="#" style="display:none">Abrir o Painel</a>
+<script>
+  const API = 'https://script.google.com/macros/s/AKfycbxq5VLJoMThYoqCzFz3CIzXZlp6BX3E_EpmFKdbGoBpMEzLxkhOTqw0I_drvGXNKXokwQ/exec?acao=painel';
+  const msg = document.getElementById('msg'), btn = document.getElementById('btn');
+  fetch(API).then(r => r.json()).then(j => {
+    if (!j.ok) throw new Error(j.erro || 'erro');
+    msg.textContent = j.mes;
+    btn.href = j.url; btn.textContent = 'Abrir o Painel de ' + j.mes; btn.style.display = 'inline-block';
+    location.href = j.url;
+  }).catch(() => {
+    msg.innerHTML = '<span class="erro">Não consegui abrir agora. Confira a internet e tente de novo.</span>';
+    btn.href = location.href; btn.textContent = 'Tentar de novo'; btn.style.display = 'inline-block';
+  });
+</script>
+</body>
+</html>
