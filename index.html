@@ -59,7 +59,8 @@
   #tela-ok .check{width:84px;height:84px;border-radius:50%;background:var(--verde);color:#fff;font-size:46px;display:grid;place-items:center;margin:0 auto 16px}
   #tela-ok h2{font-size:22px;margin-bottom:8px}
   #tela-ok .prot{font-size:20px;font-weight:700;background:var(--fundo);border-radius:10px;padding:10px;margin:14px 0}
-  .aviso-demo{background:#FFF4E5;color:#8A5300;font-size:13px;padding:8px 12px;border-radius:8px;margin-bottom:14px;display:none}
+  .canhoto{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--verde);color:#fff;text-decoration:none;font-size:18px;font-weight:700;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.aviso-demo{background:#FFF4E5;color:#8A5300;font-size:13px;padding:8px 12px;border-radius:8px;margin-bottom:14px;display:none}
 </style>
 </head>
 <body>
@@ -79,6 +80,9 @@
       <div id="identPlaca" style="font-size:17px;font-weight:700;letter-spacing:.08em;color:var(--azul2);margin-top:4px"></div>
       <input type="hidden" id="motorista"><input type="hidden" id="placa">
     </div>
+
+<!-- Entrega de canhoto: abre o app de canhoto com o código do motorista -->
+<a class="canhoto oculto" id="btnCanhoto" href="#">📄 ENTREGAR CANHOTO</a>
 
     <div class="cartao">
       <div class="titulo">O que você vai lançar?</div>
@@ -162,6 +166,13 @@
   };
   /* Pedágio e Parcela do veículo: só aparecem para estes códigos (Mateus) */
   var CODIGOS_COMPLETOS = ['03226875eb'];
+/* App de entrega de canhoto (Milona Canhotos) */
+var URL_CANHOTO = 'https://script.google.com/macros/s/AKfycby0W6aeUGeKYTVClHRnU_1IPj2h7F0-sMiYGWrX81IKRjF2o1GLFFJ5MhexnFlmAPPclA/exec';
+function mostrarCanhoto(){
+  var b = $('btnCanhoto'); if (!b || !codigo) return;
+  b.href = URL_CANHOTO + '?c=' + encodeURIComponent(codigo);
+  b.classList.remove('oculto');
+}
   function ajustarBotoes(){
     var todos = CODIGOS_COMPLETOS.indexOf(codigo) > -1;
     document.querySelectorAll('.tipo.restrito').forEach(function(b){ b.style.display = todos ? '' : 'none'; });
@@ -195,6 +206,7 @@
           $('motorista').value = r.motorista; $('placa').value = r.placa;
           $('ident').textContent = r.motorista; $('identPlaca').textContent = 'Placa ' + r.placa;
           ajustarBotoes();
+mostrarCanhoto();
           validar();
         } else { bloquear(r && r.erro ? r.erro : 'Link inválido.'); }
       })
