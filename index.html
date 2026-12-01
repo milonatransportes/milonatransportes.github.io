@@ -59,7 +59,14 @@
   #tela-ok .check{width:84px;height:84px;border-radius:50%;background:var(--verde);color:#fff;font-size:46px;display:grid;place-items:center;margin:0 auto 16px}
   #tela-ok h2{font-size:22px;margin-bottom:8px}
   #tela-ok .prot{font-size:20px;font-weight:700;background:var(--fundo);border-radius:10px;padding:10px;margin:14px 0}
-  .canhoto{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--verde);color:#fff;text-decoration:none;font-size:18px;font-weight:700;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .canhoto{display:block;width:100%;border:0;font-family:inherit;text-align:center;background:var(--verde);color:#fff;font-size:18px;font-weight:700;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer}
+.canhoto small{display:block;font-size:12px;font-weight:400;opacity:.9;margin-top:3px}
+.canhoto:disabled{opacity:.7}
+#cteCanhoto{margin-bottom:8px}
+.resCanhoto{border-radius:12px;padding:14px;margin-bottom:14px;font-size:15px;line-height:1.45}
+.resCanhoto.ok{background:#E8F5E9;color:#1B5E20;border:2px solid #81C784}
+.resCanhoto.no{background:#FDECEA;color:#B71C1C;border:2px solid #E57373}
+.resCanhoto.at{background:#FFF4E5;color:#8A5300;border:2px solid #f0d27a}
 .aviso-demo{background:#FFF4E5;color:#8A5300;font-size:13px;padding:8px 12px;border-radius:8px;margin-bottom:14px;display:none}
 </style>
 </head>
@@ -82,7 +89,10 @@
     </div>
 
 <!-- Entrega de canhoto: abre o app de canhoto com o código do motorista -->
-<a class="canhoto oculto" id="btnCanhoto" href="#">📄 ENTREGAR CANHOTO</a>
+<select id="cteCanhoto" class="oculto"></select>
+<button type="button" class="canhoto oculto" id="btnCanhoto">📄 ENTREGAR CANHOTO<small>Fotografe o canhoto inteiro, assinado e com boa luz</small></button>
+<input type="file" id="fotoCanhoto" accept="image/*" capture="environment" style="display:none">
+<div id="resCanhoto" class="oculto"></div>
 
     <div class="cartao">
       <div class="titulo">O que você vai lançar?</div>
@@ -168,11 +178,71 @@
   var CODIGOS_COMPLETOS = ['03226875eb'];
 /* App de entrega de canhoto (Milona Canhotos) */
 var URL_CANHOTO = 'https://script.google.com/macros/s/AKfycby0W6aeUGeKYTVClHRnU_1IPj2h7F0-sMiYGWrX81IKRjF2o1GLFFJ5MhexnFlmAPPclA/exec';
+var fretesCanhoto = [], enviandoCanhoto = false;
 function mostrarCanhoto(){
-  var b = $('btnCanhoto'); if (!b || !codigo) return;
-  b.href = URL_CANHOTO + '?c=' + encodeURIComponent(codigo);
-  b.classList.remove('oculto');
+  if (!codigo) return;
+  fetch(URL_CANHOTO + '?acao=fretes&c=' + encodeURIComponent(codigo))
+    .then(function(r){ return r.json(); })
+    .then(function(r){
+      fretesCanhoto = (r && r.fretes) || [];
+      var sel = $('cteCanhoto');
+      if (!fretesCanhoto.length) { $('btnCanhoto').classList.add('oculto'); sel.classList.add('oculto'); return; }
+      sel.innerHTML = fretesCanhoto.map(function(f, i){
+        var o = document.createElement('option'); o.value = i; o.textContent = 'CTE ' + f.cte + (f.nf ? ' · NF ' + f.nf : ''); return o.outerHTML;
+      }).join('');
+      sel.classList.toggle('oculto', fretesCanhoto.length < 2);
+      $('btnCanhoto').classList.remove('oculto');
+    })
+    .catch(function(){});
 }
+function resCanhoto(tipo, html){
+  var r = $('resCanhoto'); r.className = 'resCanhoto ' + tipo; r.innerHTML = html;
+}
+function compCanhoto(file, cb){
+  var url = URL.createObjectURL(file), img = new Image();
+  img.onload = function(){
+    var max = 2000, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    cb(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); resCanhoto('no', '<b>Não consegui abrir a foto.</b><br>Tente de novo.'); };
+  img.src = url;
+}
+(function(){
+  var b = document.getElementById('btnCanhoto'), inp = document.getElementById('fotoCanhoto');
+  if (!b || !inp) return;
+  b.addEventListener('click', function(){ if (!enviandoCanhoto) { inp.value = ''; inp.click(); } });
+  inp.addEventListener('change', function(){
+    var f = inp.files && inp.files[0]; if (!f) return;
+    var frete = fretesCanhoto[+$('cteCanhoto').value || 0]; if (!frete) return;
+    enviandoCanhoto = true; b.disabled = true; b.textContent = 'ANALISANDO A FOTO...';
+    resCanhoto('at', '<b>Enviando a foto do canhoto...</b><br>Aguarde alguns segundos.');
+    compCanhoto(f, function(b64){
+      fetch(URL_CANHOTO, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({codigo: codigo, cte: frete.cte, foto: b64})})
+        .then(function(r){ return r.json(); })
+        .then(function(r){
+          enviandoCanhoto = false; b.disabled = false;
+          if (!r || !r.ok) { b.textContent = '📷 TENTAR DE NOVO'; resCanhoto('no', '<b>Não enviou.</b><br>' + esc(r && r.erro ? r.erro : 'Tente de novo.')); return; }
+          if (r.aceito && !r.conferir) {
+            resCanhoto('ok', '<b>✅ Canhoto aprovado</b><br>' + esc(r.mensagem) + '<br>CTE ' + esc(frete.cte));
+            b.textContent = '📄 ENTREGAR CANHOTO'; mostrarCanhoto();
+          } else if (r.aceito) {
+            resCanhoto('at', '<b>Foto recebida</b><br>' + esc(r.mensagem));
+            b.textContent = '📄 ENTREGAR CANHOTO'; mostrarCanhoto();
+          } else {
+            resCanhoto('no', '<b>❌ Foto não aceita</b><br>' + esc(r.mensagem));
+            b.textContent = '📷 ENVIAR NOVAMENTE';
+          }
+        })
+        .catch(function(){
+          enviandoCanhoto = false; b.disabled = false; b.textContent = '📷 TENTAR DE NOVO';
+          resCanhoto('no', '<b>Sem conexão.</b><br>Verifique a internet e tente de novo.');
+        });
+    });
+  });
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+})();
   function ajustarBotoes(){
     var todos = CODIGOS_COMPLETOS.indexOf(codigo) > -1;
     document.querySelectorAll('.tipo.restrito').forEach(function(b){ b.style.display = todos ? '' : 'none'; });
