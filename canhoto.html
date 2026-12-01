@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Milona - Entrega de Canhoto</title>
+<style>
+  :root{--azul:#1F3864;--azul2:#2E5597;--verde:#2E7D32;--verdeC:#E8F5E9;--verm:#C62828;--vermC:#FDECEA;--amar:#FFF3CD;--cinza:#6b7280;--borda:#e5e7eb;--fundo:#f3f5f9}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fundo);color:#111;font-size:16px}
+  header{background:var(--azul);color:#fff;padding:16px 16px 14px}
+  header h1{margin:0;font-size:19px;letter-spacing:.3px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  main{padding:16px;max-width:520px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px;margin-bottom:14px}
+  .rot{font-size:12px;color:var(--cinza);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+  .bloq{background:#eef1f6;border:1px solid #d5dbe6;border-radius:8px;padding:12px;font-size:18px;font-weight:bold;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .bloq::after{content:"🔒";font-size:14px;opacity:.6}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:18px;font-size:18px;font-weight:bold;color:#fff;background:var(--verde);cursor:pointer;text-align:center;text-decoration:none}
+  .btn:disabled{opacity:.5}
+  .btn.sec{background:#fff;color:var(--azul2);border:2px solid var(--azul2);padding:14px;font-size:16px}
+  .btn.wpp{background:#25D366}
+  .btn+.btn{margin-top:10px}
+  .frete{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--borda);border-radius:10px;padding:14px;margin-bottom:10px;background:#fff;cursor:pointer;width:100%;font:inherit;text-align:left}
+  .frete b{font-size:17px}
+  .frete small{display:block;color:var(--cinza);margin-top:3px}
+  .seta{font-size:22px;color:var(--azul2)}
+  .msg{border-radius:12px;padding:18px;margin-bottom:14px;font-size:17px;line-height:1.4}
+  .msg.ok{background:var(--verdeC);color:#1B5E20;border:2px solid #81C784}
+  .msg.no{background:var(--vermC);color:#B71C1C;border:2px solid #E57373}
+  .msg.at{background:var(--amar);color:#7A5B00;border:2px solid #f0d27a}
+  .msg h2{margin:0 0 6px;font-size:21px}
+  .preview{width:100%;border-radius:10px;margin:10px 0;display:none;max-height:340px;object-fit:contain;background:#000}
+  .dica{font-size:14px;color:var(--cinza);line-height:1.45;margin:8px 0 0}
+  .dica li{margin-bottom:3px}
+  .spin{display:none;text-align:center;padding:26px 0;color:var(--azul2);font-weight:bold}
+  .spin::before{content:"";display:block;width:38px;height:38px;margin:0 auto 12px;border:4px solid #cdd6e6;border-top-color:var(--azul2);border-radius:50%;animation:g 1s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  label{display:block;font-size:13px;color:var(--cinza);margin:12px 0 4px}
+  input,select{width:100%;padding:13px;font-size:16px;border:1px solid #cfd5df;border-radius:8px;background:#fff}
+  .tabs{display:flex;gap:8px;margin-bottom:4px}
+  .tabs button{flex:1;padding:12px;border-radius:8px;border:2px solid var(--azul2);background:#fff;color:var(--azul2);font-weight:bold;font-size:15px}
+  .tabs button.on{background:var(--azul2);color:#fff}
+  .linha{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--borda);font-size:14px;gap:8px}
+  .linha:last-child{border:0}
+  .tag{font-size:12px;padding:3px 8px;border-radius:20px;white-space:nowrap;align-self:center}
+  .tag.ok{background:#C8E6C9;color:#1B5E20}.tag.ab{background:var(--amar);color:#7A5B00}.tag.cf{background:#FFCDD2;color:#B71C1C}
+  .erro{color:var(--verm);font-size:14px;margin-top:10px;min-height:1em}
+  .linkbox{word-break:break-all;font-size:13px;background:#f6f7f9;border-radius:8px;padding:10px;margin:10px 0}
+  .demo{background:#111;color:#fff;font-size:12px;padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .demo button{background:#333;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-size:12px}
+  .demo button.on{background:#2E7D32}
+  .oculto{display:none}
+</style>
+</head>
+<body>
+<header><h1>MILONA TRANSPORTES</h1><p id="sub">Entrega de canhoto</p></header>
+<main id="app"><div class="spin" style="display:block">Carregando…</div></main>
+
+<input type="file" id="arquivo" accept="image/*" capture="environment" hidden>
+
+<script>
+var URL_ENVIO = 'https://script.google.com/macros/s/AKfycbxq5VLJoMThYoqCzFz3CIzXZlp6BX3E_EpmFKdbGoBpMEzLxkhOTqw0I_drvGXNKXokwQ/exec';
+var TOKEN_ENVIO = 'rbQVuDiXo0XwQ7jhenf0Nl5H';
+var URL_PAGINA = 'https://milonatransportes.github.io/canhoto.html';
+var CFG = (function(){ var p = new URLSearchParams(location.search);
+  var modo = p.get('m') === 'adm' ? 'adm' : (p.get('t') ? 'avulso' : (p.get('c') ? 'casa' : ''));
+  return { modo: modo, chave: p.get('k') || '', codigo: p.get('c') || '', token: p.get('t') || '' }; })();
+var $app = document.getElementById('app');
+var estado = { frete: null, foto: null };
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function sub(t){document.getElementById('sub').textContent=t;}
+function auth(){return {modo:CFG.modo,chave:CFG.chave,codigo:CFG.codigo,token:CFG.token};}
+function chamar(fn,args,ok,falha){
+  var erro=function(m){(falha||erroGeral)(m||'Sem conexão. Tente de novo.');};
+  fetch(URL_ENVIO,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:TOKEN_ENVIO,acao:'canhoto_api',fn:fn,args:args})})
+    .then(function(r){return r.json();})
+    .then(function(r){ if(r&&r.ok) ok(r.res); else erro(r&&r.erro); })
+    .catch(function(){erro('Sem conexão. Verifique a internet e tente de novo.');});
+}
+function erroGeral(m){$app.innerHTML='<div class="msg no"><h2>Ops</h2>'+esc(m)+'</div>';}
+
+/* ---------- início ---------- */
+function iniciar(){
+  if(!CFG.modo){erroGeral('Link incompleto. Peça seu link à administração da Milona.');return;}
+  $app.innerHTML='<div class="spin" style="display:block">Carregando…</div>';
+  chamar('carregar',[auth()],function(d){
+    if(CFG.modo==='adm') telaAdm(d);
+    else if(CFG.modo==='casa') telaCasa(d);
+    else telaAvulso(d);
+  });
+}
+
+/* ---------- motorista da casa ---------- */
+function telaCasa(d){
+  sub(d.motorista+' · '+d.placa);
+  if(d.fretes.length===1){
+    var f=d.fretes[0];
+    var u='<div class="card"><div class="rot">CTE</div><div class="bloq">'+esc(f.cte)+'</div>'+
+      '<div class="rot">Motorista</div><div class="bloq">'+esc(d.motorista)+'</div>'+
+      '<div class="rot">Placa</div><div class="bloq">'+esc(f.placa)+'</div></div>';
+    if(f.status==='Conferir ADM'){$app.innerHTML=u+'<div class="msg at"><h2>Foto recebida</h2>A administração está conferindo o seu canhoto.</div>';return;}
+    $app.innerHTML=u+'<button class="btn" id="entregar">📷 ENTREGAR CANHOTO</button>';
+    document.getElementById('entregar').onclick=function(){telaFoto(f,iniciar);};
+    return;
+  }
+  var h='<div class="card"><div class="rot">Fretes aguardando canhoto</div>';
+  if(!d.fretes.length) h+='<p class="dica">Nenhum frete aberto para você no momento. Se acabou de entregar, fale com a administração para cadastrar o CTE.</p>';
+  d.fretes.forEach(function(f,i){
+    h+='<button class="frete" data-i="'+i+'"><span><b>CTE '+esc(f.cte)+'</b><small>'+(f.nf?'NF '+esc(f.nf)+' · ':'')+esc(f.placa)+(f.status==='Conferir ADM'?' · em conferência':'')+'</small></span><span class="seta">›</span></button>';
+  });
+  h+='</div>';
+  $app.innerHTML=h;
+  [].forEach.call($app.querySelectorAll('.frete'),function(b){b.onclick=function(){telaFoto(d.fretes[+b.dataset.i],function(){iniciar();});};});
+}
+
+/* ---------- motorista avulso ---------- */
+function telaAvulso(d){
+  var f=d.frete; sub('Motorista avulso');
+  var h='<div class="card"><div class="rot">CTE</div><div class="bloq">'+esc(f.cte)+'</div>'+
+    '<div class="rot">Motorista</div><div class="bloq">'+esc(f.motorista)+'</div>'+
+    '<div class="rot">Placa</div><div class="bloq">'+esc(f.placa)+'</div></div>';
+  if(f.status==='Saldo liberado'){
+    h+='<div class="msg ok"><h2>✅ Canhoto aprovado</h2>Entrega registrada em '+esc(f.entrega)+'. O saldo do frete foi liberado.</div>';
+    $app.innerHTML=h; return;
+  }
+  if(f.status==='Conferir ADM'){
+    h+='<div class="msg at"><h2>Foto recebida</h2>A administração está conferindo o seu canhoto.</div>';
+    $app.innerHTML=h; return;
+  }
+  h+='<button class="btn" id="entregar">📷 ENTREGAR CANHOTO</button>';
+  $app.innerHTML=h;
+  document.getElementById('entregar').onclick=function(){telaFoto(f,iniciar);};
+}
+
+/* ---------- foto do canhoto (comum) ---------- */
+function telaFoto(f,voltar){
+  estado.frete=f; estado.foto=null; estado.voltar=voltar;
+  $app.innerHTML='<div class="card"><div class="rot">Entregando</div><b style="font-size:18px">CTE '+esc(f.cte)+'</b> · '+esc(f.placa)+
+    '<img id="prev" class="preview" alt="">'+
+    '<ul class="dica"><li>Coloque o canhoto <b>assinado</b> numa superfície lisa e bem iluminada.</li>'+
+    '<li>Enquadre o canhoto <b>inteiro</b>, sem cortar as bordas.</li>'+
+    '<li>Segure firme e confira se o <b>número da nota</b>, a <b>data</b> e a <b>assinatura</b> aparecem nítidos.</li></ul></div>'+
+    '<button class="btn" id="tirar">📷 TIRAR FOTO DO CANHOTO</button>'+
+    '<button class="btn oculto" id="enviar">ENVIAR</button>'+
+    '<div class="erro" id="erro"></div>'+
+    '<div class="spin" id="spin">Analisando a foto…<br><small style="font-weight:normal">pode levar alguns segundos</small></div>'+
+    (CFG.modo==='casa'?'<button class="btn sec" id="voltar">Voltar</button>':'');
+  document.getElementById('tirar').onclick=function(){var a=document.getElementById('arquivo');a.value='';a.click();};
+  document.getElementById('enviar').onclick=enviar;
+  var v=document.getElementById('voltar'); if(v) v.onclick=voltar;
+}
+document.getElementById('arquivo').onchange=function(e){
+  var file=e.target.files[0]; if(!file) return;
+  comprimir(file,function(b64){
+    estado.foto=b64;
+    var p=document.getElementById('prev'); p.src='data:image/jpeg;base64,'+b64; p.style.display='block';
+    document.getElementById('tirar').textContent='📷 TIRAR OUTRA FOTO';
+    document.getElementById('tirar').className='btn sec';
+    document.getElementById('enviar').className='btn';
+    document.getElementById('erro').textContent='';
+  });
+};
+function comprimir(file,cb){
+  var img=new Image(), url=URL.createObjectURL(file);
+  img.onload=function(){
+    var max=2000, w=img.width, h=img.height, k=Math.min(1,max/Math.max(w,h));
+    var c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    cb(c.toDataURL('image/jpeg',0.85).split(',')[1]);
+  };
+  img.onerror=function(){document.getElementById('erro').textContent='Não consegui abrir a foto. Tente de novo.';};
+  img.src=url;
+}
+function enviar(){
+  if(!estado.foto) return;
+  ['tirar','enviar','voltar'].forEach(function(id){var b=document.getElementById(id); if(b) b.style.display='none';});
+  document.getElementById('spin').style.display='block';
+  chamar('enviarCanhoto',[auth(),estado.frete.cte,estado.foto],resultado,function(m){
+    document.getElementById('spin').style.display='none';
+    ['tirar','enviar','voltar'].forEach(function(id){var b=document.getElementById(id); if(b) b.style.display='block';});
+    document.getElementById('erro').textContent=m;
+  });
+}
+function resultado(r){
+  var h;
+  if(r.aceito && !r.conferir) h='<div class="msg ok"><h2>✅ Canhoto aprovado</h2>'+esc(r.mensagem)+'</div>';
+  else if(r.aceito) h='<div class="msg at"><h2>Foto recebida</h2>'+esc(r.mensagem)+'</div>';
+  else h='<div class="msg no"><h2>❌ Foto não aceita</h2>'+esc(r.mensagem)+'</div><button class="btn" id="denovo">📷 ENVIAR NOVAMENTE</button>';
+  if(r.aceito && CFG.modo==='casa') h+='<button class="btn sec" id="fim">Ver meus fretes</button>';
+  $app.innerHTML=h;
+  var d=document.getElementById('denovo'); if(d) d.onclick=function(){telaFoto(estado.frete,estado.voltar);};
+  var fim=document.getElementById('fim'); if(fim) fim.onclick=iniciar;
+  if(r.aceito && CFG.modo==='avulso') setTimeout(iniciar,2500);
+}
+
+/* ---------- Mateus (ADM) ---------- */
+function telaAdm(d){
+  sub('Administração · cadastro de fretes');
+  var tipo='Casa';
+  var op=d.motoristas.map(function(m,i){return '<option value="'+i+'">'+esc(m.motorista)+' — '+esc(m.placa)+'</option>';}).join('');
+  var h='<div class="card"><div class="rot">Novo frete</div>'+
+    '<div class="tabs"><button id="tCasa" class="on">Motorista da casa</button><button id="tAv">Motorista avulso</button></div>'+
+    '<div id="fCasa"><label>Motorista</label><select id="selM"><option value="">Escolha…</option>'+op+'</select></div>'+
+    '<div id="fAv" class="oculto"><label>Nome do motorista</label><input id="avNome" autocomplete="off">'+
+    '<label>Placa</label><input id="avPlaca" autocapitalize="characters" autocomplete="off">'+
+    '<label>Celular (WhatsApp) com DDD</label><input id="avCel" inputmode="tel" placeholder="62 99999-9999"></div>'+
+    '<label>CTE</label><input id="cte" inputmode="numeric" autocomplete="off">'+
+    '<label>Nº da Nota Fiscal (opcional)</label><input id="nf" inputmode="numeric" autocomplete="off">'+
+    '<div class="erro" id="erro"></div><button class="btn" id="salvar">CADASTRAR FRETE</button></div>'+
+    '<div id="res"></div>'+
+    '<div class="card"><div class="rot">Últimos fretes</div>'+(d.fretes.length?d.fretes.map(linhaFrete).join(''):'<p class="dica">Nenhum frete cadastrado ainda.</p>')+'</div>';
+  $app.innerHTML=h;
+  function setTipo(t){tipo=t;document.getElementById('tCasa').className=t==='Casa'?'on':'';document.getElementById('tAv').className=t==='Avulso'?'on':'';
+    document.getElementById('fCasa').className=t==='Casa'?'':'oculto';document.getElementById('fAv').className=t==='Avulso'?'':'oculto';}
+  document.getElementById('tCasa').onclick=function(){setTipo('Casa');};
+  document.getElementById('tAv').onclick=function(){setTipo('Avulso');};
+  document.getElementById('salvar').onclick=function(){
+    var v=function(id){return document.getElementById(id).value.trim();};
+    var dados={tipo:tipo,cte:v('cte'),nf:v('nf')};
+    if(tipo==='Casa'){var m=d.motoristas[v('selM')]; dados.motorista=m?m.motorista:''; dados.placa=m?m.placa:'';}
+    else {dados.motorista=v('avNome'); dados.placa=v('avPlaca'); dados.celular=v('avCel');}
+    var b=this; b.disabled=true; b.textContent='Salvando…'; document.getElementById('erro').textContent='';
+    chamar('cadastrarFrete',[CFG.chave,dados],function(r){
+      if(r.tipo==='Avulso'){
+        var tk=String(r.link||'').split('t=')[1]||''; r.link=URL_PAGINA+'?t='+tk;
+        var cel=String(dados.celular||'').replace(/\D/g,'');
+        var msg='Olá '+dados.motorista.split(' ')[0]+', aqui é da Milona Transportes.\nFrete CTE '+dados.cte+' — placa '+String(dados.placa).toUpperCase()+'.\nNa entrega, abra este link, toque em ENTREGAR CANHOTO e tire a foto do canhoto da nota fiscal assinado pelo destinatário. O saldo do frete é liberado quando a foto for aprovada:\n'+r.link;
+        r.whatsapp='https://wa.me/55'+cel+'?text='+encodeURIComponent(msg);
+      }
+      b.disabled=false; b.textContent='CADASTRAR FRETE';
+      var res=document.getElementById('res');
+      if(r.tipo==='Avulso'){
+        res.innerHTML='<div class="msg ok"><h2>Frete cadastrado</h2>Agora envie o link para '+esc(dados.motorista)+':'+
+          '<div class="linkbox">'+esc(r.link)+'</div></div>'+
+          '<a class="btn wpp" href="'+esc(r.whatsapp)+'" target="_blank">ENVIAR PELO WHATSAPP</a>'+
+          '<button class="btn sec" id="copiar">Copiar link</button><div style="height:14px"></div>';
+        document.getElementById('copiar').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(r.link);this.textContent='Link copiado ✓';};
+      } else {
+        res.innerHTML='<div class="msg ok"><h2>Frete cadastrado</h2>O CTE '+esc(dados.cte)+' já aparece no app de '+esc(dados.motorista)+', no botão Entregar canhoto.</div>';
+      }
+      ['cte','nf','avNome','avPlaca','avCel'].forEach(function(id){document.getElementById(id).value='';});
+      res.scrollIntoView({behavior:'smooth'});
+    },function(m){b.disabled=false;b.textContent='CADASTRAR FRETE';document.getElementById('erro').textContent=m;});
+  };
+}
+function linhaFrete(f){
+  var cls=(f.status==='Saldo liberado'||f.status==='Entregue')?'ok':(f.status==='Conferir ADM'?'cf':'ab');
+  return '<div class="linha"><span><b>CTE '+esc(f.cte)+'</b><br><small style="color:#6b7280">'+esc(f.motorista)+' · '+esc(f.placa)+' · '+esc(f.tipo)+'</small></span><span class="tag '+cls+'">'+esc(f.status)+'</span></div>';
+}
+
+iniciar();
+</script>
+</body>
+</html>
