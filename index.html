@@ -176,12 +176,12 @@
   };
   /* Pedágio e Parcela do veículo: só aparecem para estes códigos (Mateus) */
   var CODIGOS_COMPLETOS = ['03226875eb'];
-/* App de entrega de canhoto (Milona Canhotos) */
+/* App de entrega de canhoto (Milona Canhotos) — consulta e envio passam pelo servidor de abastecimento (biblioteca Canhotos) */
 var URL_CANHOTO = 'https://script.google.com/macros/s/AKfycby0W6aeUGeKYTVClHRnU_1IPj2h7F0-sMiYGWrX81IKRjF2o1GLFFJ5MhexnFlmAPPclA/exec';
 var fretesCanhoto = [], enviandoCanhoto = false;
 function mostrarCanhoto(){
   if (!codigo) return;
-  fetch(URL_CANHOTO + '?acao=fretes&c=' + encodeURIComponent(codigo))
+  fetch(URL_ENVIO + '?acao=canhoto_fretes&cod=' + encodeURIComponent(codigo))
     .then(function(r){ return r.json(); })
     .then(function(r){
       fretesCanhoto = (r && r.fretes) || [];
@@ -219,7 +219,7 @@ function compCanhoto(file, cb){
     enviandoCanhoto = true; b.disabled = true; b.textContent = 'ANALISANDO A FOTO...';
     resCanhoto('at', '<b>Enviando a foto do canhoto...</b><br>Aguarde alguns segundos.');
     compCanhoto(f, function(b64){
-      fetch(URL_CANHOTO, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({codigo: codigo, cte: frete.cte, foto: b64})})
+      fetch(URL_ENVIO, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({token: TOKEN_ENVIO, acao: 'canhoto', codigo: codigo, cte: frete.cte, foto: b64})})
         .then(function(r){ return r.json(); })
         .then(function(r){
           enviandoCanhoto = false; b.disabled = false;
