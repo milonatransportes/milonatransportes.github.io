@@ -44,6 +44,20 @@
   .linha{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--borda);font-size:14px;gap:8px}
   .linha:last-child{border:0}
   .tag{font-size:12px;padding:3px 8px;border-radius:20px;white-space:nowrap;align-self:center}
+  .fr{border-bottom:1px solid var(--borda);padding:12px 0}
+  .fr:last-child{border:0}
+  .fr-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .fr-tot{font-size:13px;color:#374151;margin-top:4px}
+  .fr-tot b{font-size:15px}
+  .bed{border:1.5px solid var(--azul2);background:#fff;color:var(--azul2);font-weight:bold;font-size:14px;border-radius:8px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+  .ed{background:#f6f8fc;border:1px solid #d5dbe6;border-radius:10px;padding:12px;margin-top:10px}
+  .ed .g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .ed label{margin:8px 0 3px;font-size:12px}
+  .ed input{padding:10px;font-size:16px;text-align:right}
+  .ed .verde{border-color:#81C784;background:#F1FAF2}
+  .ed .verm{border-color:#E57373;background:#FFF6F5}
+  .ed .soma{display:flex;justify-content:space-between;font-weight:bold;font-size:16px;margin:12px 0 10px;padding-top:10px;border-top:1px solid #d5dbe6}
+  .ed .bts{display:flex;gap:8px}.ed .bts .btn{padding:13px;font-size:16px;margin:0}
   .tag.ok{background:#C8E6C9;color:#1B5E20}.tag.ab{background:var(--amar);color:#7A5B00}.tag.cf{background:#FFCDD2;color:#B71C1C}
   .erro{color:var(--verm);font-size:14px;margin-top:10px;min-height:1em}
   .linkbox{word-break:break-all;font-size:13px;background:#f6f7f9;border-radius:8px;padding:10px;margin:10px 0}
@@ -209,8 +223,9 @@ function telaAdm(d){
     '<label>Nº da Nota Fiscal (opcional)</label><input id="nf" inputmode="numeric" autocomplete="off">'+
     '<div class="erro" id="erro"></div><button class="btn" id="salvar">CADASTRAR FRETE</button></div>'+
     '<div id="res"></div>'+
-    '<div class="card"><div class="rot">Últimos fretes</div>'+(d.fretes.length?d.fretes.map(linhaFrete).join(''):'<p class="dica">Nenhum frete cadastrado ainda.</p>')+'</div>';
+    '<div class="card"><div class="rot">Fretes</div><div id="lista"></div></div>';
   $app.innerHTML=h;
+  FRETES=d.fretes; desenharLista();
   function setTipo(t){tipo=t;document.getElementById('tCasa').className=t==='Casa'?'on':'';document.getElementById('tAv').className=t==='Avulso'?'on':'';
     document.getElementById('fCasa').className=t==='Casa'?'':'oculto';document.getElementById('fAv').className=t==='Avulso'?'':'oculto';}
   document.getElementById('tCasa').onclick=function(){setTipo('Casa');};
@@ -241,12 +256,53 @@ function telaAdm(d){
       }
       ['cte','nf','avNome','avPlaca','avCel'].forEach(function(id){document.getElementById(id).value='';});
       res.scrollIntoView({behavior:'smooth'});
+      chamar('carregar',[auth()],function(n){FRETES=n.fretes;desenharLista();},function(){});
     },function(m){b.disabled=false;b.textContent='CADASTRAR FRETE';document.getElementById('erro').textContent=m;});
   };
 }
-function linhaFrete(f){
-  var cls=(f.status==='Saldo liberado'||f.status==='Entregue')?'ok':(f.status==='Conferir ADM'?'cf':'ab');
-  return '<div class="linha"><span><b>CTE '+esc(f.cte)+'</b><br><small style="color:#6b7280">'+esc(f.motorista)+' · '+esc(f.placa)+' · '+esc(f.tipo)+'</small></span><span class="tag '+cls+'">'+esc(f.status)+'</span></div>';
+/* ---------- lista de fretes com botão Editar ---------- */
+var FRETES=[];
+var CAMPOS=[['Frete Recebido','verde'],['Adiantamento de Frete','verm'],['Saldo de Frete','verm'],['Descarga','verm'],['Extra','verm'],['Imposto','verm'],['Pallete','verm']];
+function brl(v){return 'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function numBR(t){t=String(t||'').replace(/[^\d,.-]/g,'');if(!t)return 0;if(t.indexOf(',')>-1)t=t.replace(/\./g,'').replace(',','.');var n=parseFloat(t);return isFinite(n)?n:0;}
+function totalDe(v){v=v||{};var t=numBR(v['Frete Recebido']);for(var i=1;i<CAMPOS.length;i++)t-=numBR(v[CAMPOS[i][0]]);return t;}
+function temValor(v){v=v||{};return CAMPOS.some(function(c){return v[c[0]]!==''&&v[c[0]]!=null;});}
+function desenharLista(){
+  var el=document.getElementById('lista'); if(!el) return;
+  if(!FRETES.length){el.innerHTML='<p class="dica">Nenhum frete cadastrado ainda.</p>';return;}
+  el.innerHTML=FRETES.map(function(f,i){
+    var cls=(f.status==='Saldo liberado'||f.status==='Entregue')?'ok':(f.status==='Conferir ADM'?'cf':'ab');
+    var tot=temValor(f.valores)?'<div class="fr-tot">Recebido '+brl(numBR(f.valores['Frete Recebido']))+' · Total <b style="color:'+(totalDe(f.valores)<0?'#B71C1C':'#1B5E20')+'">'+brl(totalDe(f.valores))+'</b></div>':'<div class="fr-tot" style="color:#9ca3af">Valores ainda não lançados</div>';
+    return '<div class="fr" id="fr'+i+'"><div class="fr-top"><span><b>CTE '+esc(f.cte)+'</b>'+(f.nf?' · NF '+esc(f.nf):'')+'<br><small style="color:#6b7280">'+esc(f.motorista)+' · '+esc(f.placa)+' · '+esc(f.tipo)+'</small></span>'+
+      '<button class="bed" data-i="'+i+'">✏️ Editar</button></div>'+tot+'<div style="margin-top:6px"><span class="tag '+cls+'">'+esc(f.status)+'</span></div><div class="edbox"></div></div>';
+  }).join('');
+  [].forEach.call(el.querySelectorAll('.bed'),function(b){b.onclick=function(){abrirEdicao(+b.dataset.i);};});
+}
+function abrirEdicao(i){
+  var f=FRETES[i], box=document.querySelector('#fr'+i+' .edbox');
+  f.valores=f.valores||{};
+  [].forEach.call(document.querySelectorAll('.edbox'),function(x){if(x!==box)x.innerHTML='';});
+  if(box.innerHTML){box.innerHTML='';return;}
+  var v=f.valores||{}, fmt=function(x){return (x===''||x==null)?'':Number(x).toFixed(2).replace('.',',');};
+  box.innerHTML='<div class="ed"><label>Nº da Nota Fiscal</label><input id="edNF" inputmode="numeric" style="text-align:left" value="'+esc(f.nf)+'">'+
+    '<div class="g">'+CAMPOS.map(function(c,k){return '<div'+(k===0?' style="grid-column:1/3"':'')+'><label>'+c[0]+' (R$)</label><input class="'+c[1]+'" data-k="'+c[0]+'" inputmode="decimal" placeholder="0,00" value="'+fmt(v[c[0]])+'"></div>';}).join('')+'</div>'+
+    '<div class="soma"><span>Total do frete</span><span id="edTot"></span></div>'+
+    '<div class="erro" id="edErr"></div><div class="bts"><button class="btn" id="edSalvar">SALVAR</button><button class="btn sec" id="edCanc">Cancelar</button></div></div>';
+  var ins=box.querySelectorAll('input[data-k]');
+  var calc=function(){var o={};[].forEach.call(ins,function(x){o[x.dataset.k]=x.value;});var t=totalDe(o);var e=document.getElementById('edTot');e.textContent=brl(t);e.style.color=t<0?'#B71C1C':'#1B5E20';return o;};
+  [].forEach.call(ins,function(x){x.oninput=calc;}); calc();
+  document.getElementById('edCanc').onclick=function(){box.innerHTML='';};
+  document.getElementById('edSalvar').onclick=function(){
+    var b=this, o=calc(); b.disabled=true; b.textContent='Salvando…'; document.getElementById('edErr').textContent='';
+    chamar('editarFrete',[CFG.chave,{cte:f.cte,nf:document.getElementById('edNF').value.trim(),valores:o}],function(r){
+      f.nf=document.getElementById('edNF').value.trim();
+      CAMPOS.forEach(function(c){var t=String(o[c[0]]||'').trim();f.valores[c[0]]=t?numBR(t):'';});
+      desenharLista(); var el=document.getElementById('fr'+i);
+      el.insertAdjacentHTML('beforeend','<div class="msg ok" style="margin:8px 0 0;padding:10px;font-size:14px">Valores salvos na planilha.</div>');
+      setTimeout(function(){var m=el.querySelector('.msg');if(m)m.remove();},3000);
+    },function(m){b.disabled=false;b.textContent='SALVAR';document.getElementById('edErr').textContent=m;});
+  };
+  box.querySelector('input[data-k]').focus();
 }
 
 iniciar();
