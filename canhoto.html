@@ -71,6 +71,9 @@
   .demo button{background:#333;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-size:12px}
   .demo button.on{background:#2E7D32}
   .oculto{display:none}
+  .nfl{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eef1f5;font-size:17px}
+  .nfl:last-child{border:0}
+  .nfb+.nfb{margin-top:10px}
   .bts2{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
   .bed.bwa{border-color:#1DA851;color:#128C3E;text-decoration:none}
   .reenv{margin-top:8px}.reenv .btn{margin:0 0 8px}
@@ -125,7 +128,7 @@ function telaCasa(d){
   sub(d.motorista+' · '+d.placa);
   if(d.fretes.length===1){
     var f=d.fretes[0];
-    var u='<div class="card"><div class="rot">CTE</div><div class="bloq">'+esc(f.cte)+'</div>'+
+    var u='<div class="card"><div class="rot">CTE</div><div class="bloq">'+esc(f.cteBase||f.cte)+'</div>'+(f.cteBase?'<div class="rot">Nota fiscal</div><div class="bloq">'+esc(f.nf)+'</div>':'')+
       '<div class="rot">Motorista</div><div class="bloq">'+esc(d.motorista)+'</div>'+
       '<div class="rot">Placa</div><div class="bloq">'+esc(f.placa)+'</div></div>';
     if(f.status==='Conferir ADM'){$app.innerHTML=u+'<div class="msg at"><h2>Foto recebida</h2>A administração está conferindo o seu canhoto.</div>';return;}
@@ -136,7 +139,7 @@ function telaCasa(d){
   var h='<div class="card"><div class="rot">Fretes aguardando canhoto</div>';
   if(!d.fretes.length) h+='<p class="dica">Nenhum frete aberto para você no momento. Se acabou de entregar, fale com a administração para cadastrar o CTE.</p>';
   d.fretes.forEach(function(f,i){
-    h+='<button class="frete" data-i="'+i+'"><span><b>CTE '+esc(f.cte)+'</b><small>'+(f.nf?'NF '+esc(f.nf)+' · ':'')+esc(f.placa)+(f.status==='Conferir ADM'?' · em conferência':'')+'</small></span><span class="seta">›</span></button>';
+    h+='<button class="frete" data-i="'+i+'"><span><b>CTE '+esc(f.cteBase||f.cte)+'</b><small>'+(f.nf?'NF '+esc(f.nf)+' · ':'')+esc(f.placa)+(f.status==='Conferir ADM'?' · em conferência':'')+'</small></span><span class="seta">›</span></button>';
   });
   h+='</div>';
   $app.innerHTML=h;
@@ -157,6 +160,16 @@ function telaAvulso(d){
     h+='<div class="msg at"><h2>Foto recebida</h2>A administração está conferindo o seu canhoto.</div>';
     $app.innerHTML=h; return;
   }
+  if(f.entregas){
+    var falta=f.entregas.filter(function(e){return !e.enviado;});
+    h+='<div class="card"><div class="rot">Canhotos — um para cada nota fiscal</div>'+f.entregas.map(function(e){
+      return '<div class="nfl"><span>NF <b>'+esc(e.nf)+'</b></span>'+(e.enviado?'<span class="tag ok">✓ Enviado</span>':'<span class="tag ab">Falta enviar</span>')+'</div>';}).join('')+'</div>';
+    falta.forEach(function(e,k){h+='<button class="btn nfb" data-nf="'+esc(e.nf)+'">📷 ENTREGAR CANHOTO DA NF '+esc(e.nf)+'</button>';});
+    $app.innerHTML=h;
+    [].forEach.call($app.querySelectorAll('.nfb'),function(b){b.onclick=function(){
+      var g={};for(var k in f)g[k]=f[k]; g.cteBase=f.cte; g.cte=f.cte+'#'+b.dataset.nf; g.nf=b.dataset.nf; telaFoto(g,iniciar);};});
+    return;
+  }
   h+='<button class="btn" id="entregar">📷 ENTREGAR CANHOTO</button>';
   $app.innerHTML=h;
   document.getElementById('entregar').onclick=function(){telaFoto(f,iniciar);};
@@ -165,7 +178,7 @@ function telaAvulso(d){
 /* ---------- foto do canhoto (comum) ---------- */
 function telaFoto(f,voltar){
   estado.frete=f; estado.foto=null; estado.voltar=voltar;
-  $app.innerHTML='<div class="card"><div class="rot">Entregando</div><b style="font-size:18px">CTE '+esc(f.cte)+'</b> · '+esc(f.placa)+
+  $app.innerHTML='<div class="card"><div class="rot">Entregando</div><b style="font-size:18px">CTE '+esc(f.cteBase||f.cte)+'</b> · '+esc(f.placa)+(f.cteBase&&f.nf?'<div style="font-size:17px;margin-top:4px">Canhoto da <b>NF '+esc(f.nf)+'</b></div>':'')+
     '<img id="prev" class="preview" alt="">'+
     '<ul class="dica"><li>Coloque o canhoto <b>assinado</b> numa superfície lisa e bem iluminada.</li>'+
     '<li>Enquadre o canhoto <b>inteiro</b>, sem cortar as bordas.</li>'+
@@ -213,14 +226,15 @@ function enviar(){
 }
 function resultado(r){
   var h;
-  if(r.aceito && !r.conferir) h='<div class="msg ok"><h2>✅ Canhoto aprovado</h2>'+esc(r.mensagem)+'</div>';
+  if(r.aceito && r.parcial) h='<div class="msg '+(r.conferir?'at':'ok')+'"><h2>'+(r.conferir?'Foto recebida':'✅ Canhoto recebido')+'</h2>'+esc(r.mensagem)+'</div>';
+  else if(r.aceito && !r.conferir) h='<div class="msg ok"><h2>✅ Canhoto aprovado</h2>'+esc(r.mensagem)+'</div>';
   else if(r.aceito) h='<div class="msg at"><h2>Foto recebida</h2>'+esc(r.mensagem)+'</div>';
   else h='<div class="msg no"><h2>❌ Foto não aceita</h2>'+esc(r.mensagem)+'</div><button class="btn" id="denovo">📷 ENVIAR NOVAMENTE</button>';
   if(r.aceito && CFG.modo==='casa') h+='<button class="btn sec" id="fim">Ver meus fretes</button>';
   $app.innerHTML=h;
   var d=document.getElementById('denovo'); if(d) d.onclick=function(){telaFoto(estado.frete,estado.voltar);};
   var fim=document.getElementById('fim'); if(fim) fim.onclick=iniciar;
-  if(r.aceito && CFG.modo==='avulso') setTimeout(iniciar,2500);
+  if(r.aceito && CFG.modo==='avulso') setTimeout(iniciar,r.parcial?3500:2500);
 }
 
 /* ---------- Mateus (ADM) ---------- */
@@ -235,8 +249,9 @@ function telaAdm(d){
     '<div id="avSug" class="sug oculto"></div><div id="avInfo" class="avinfo"></div>'+
     '<label>Placa</label><input id="avPlaca" autocapitalize="characters" autocomplete="off">'+
     '<label>Celular (WhatsApp) com DDD</label><input id="avCel" inputmode="tel" placeholder="62 99999-9999"></div>'+
-    '<label>CTE</label><input id="cte" inputmode="numeric" autocomplete="off">'+
-    '<label>Nº da Nota Fiscal (opcional)</label><input id="nf" inputmode="numeric" autocomplete="off">'+
+    '<label>CTE</label><input id="cte" inputmode="numeric" autocomplete="off" placeholder="Ex.: 2095  ou  2095 / 2096">'+
+    '<label>Nota(s) Fiscal(is) (opcional)</label><input id="nf" inputmode="numeric" autocomplete="off" placeholder="Ex.: 170207  ou  170207 / 170208">'+
+    '<p class="dica" style="margin:6px 0 0">Mais de um CTE ou NF no mesmo frete? Separe com <b>/</b>. O motorista envia um canhoto para cada NF.</p>'+
     '<div class="erro" id="erro"></div><button class="btn" id="salvar">CADASTRAR FRETE</button></div>'+
     '<div id="res"></div>'+
     '<div class="card"><div class="rot">Fretes</div><div id="lista"></div></div>';
@@ -269,7 +284,7 @@ function telaAdm(d){
       if(r.tipo==='Avulso'){
         var tk=String(r.link||'').split('t=')[1]||''; r.link=URL_PAGINA+'?t='+tk;
         var cel=String(dados.celular||'').replace(/\D/g,'');
-        var msg='Olá '+dados.motorista.split(' ')[0]+', aqui é da Milona Transportes.\nFrete CTE '+dados.cte+' — placa '+String(dados.placa).toUpperCase()+'.\nNa entrega, abra este link, toque em ENTREGAR CANHOTO e tire a foto do canhoto da nota fiscal assinado pelo destinatário. O saldo do frete é liberado quando a foto for aprovada:\n'+r.link;
+        var msg=msgAvulso(dados.motorista,dados.cte,dados.placa,dados.nf,r.link);
         r.whatsapp='https://wa.me/55'+cel+'?text='+encodeURIComponent(msg);
       }
       b.disabled=false; b.textContent='CADASTRAR FRETE';
@@ -294,8 +309,14 @@ var FRETES=[];
 var CAMPOS=[['Frete Recebido','verde'],['Frete Terceiro','lar'],['Adiantamento de Frete','verm'],['Pedágio','verm'],['Saldo de Frete','verm'],['Descarga','verm'],['Extra','verm'],['Imposto','verm']];
 var PALLETE=['Vale','Devolvido','Pendente','Batida'];
 function linkAvulso(f){return URL_PAGINA+'?t='+f.token;}
+function msgAvulso(nome,cte,placa,nf,link){
+  var nfs=String(nf||'').split(/\s+e\s+|[\s,;\/|+]+/i).filter(String), ctes=String(cte||'').split(/\s+e\s+|[\s,;\/|+]+/i).filter(String);
+  return 'Olá '+String(nome).split(' ')[0]+', aqui é da Milona Transportes.\nFrete CTE '+ctes.join(' / ')+' — placa '+String(placa).toUpperCase()+'.\n'+
+    (nfs.length>1?'Notas fiscais: '+nfs.join(' / ')+' — tire uma foto do canhoto de CADA nota.\n':'')+
+    'Na entrega, abra este link, toque em ENTREGAR CANHOTO e tire a foto do canhoto da nota fiscal assinado pelo destinatário. O saldo do frete é liberado quando '+(nfs.length>1?'todas as fotos forem aprovadas':'a foto for aprovada')+':\n'+link;
+}
 function whatsAvulso(f){
-  var msg='Olá '+String(f.motorista).split(' ')[0]+', aqui é da Milona Transportes.\nFrete CTE '+f.cte+' — placa '+String(f.placa).toUpperCase()+'.\nNa entrega, abra este link, toque em ENTREGAR CANHOTO e tire a foto do canhoto da nota fiscal assinado pelo destinatário. O saldo do frete é liberado quando a foto for aprovada:\n'+linkAvulso(f);
+  var msg=msgAvulso(f.motorista,f.cte,f.placa,f.nf,linkAvulso(f));
   return 'https://wa.me/55'+String(f.celular||'').replace(/\D/g,'')+'?text='+encodeURIComponent(msg);
 }
 function botoesReenvio(f){
@@ -319,7 +340,7 @@ function desenharLista(){
     var cls=(f.status==='Saldo liberado'||f.status==='Entregue')?'ok':(f.status==='Conferir ADM'?'cf':'ab');
     var tot=temValor(f.valores)?'<div class="fr-tot">Recebido '+brl(numBR(f.valores['Frete Recebido']))+' · Total líquido <b style="color:'+(totalDe(f.valores)<0?'#B71C1C':'#1B5E20')+'">'+brl(totalDe(f.valores))+'</b></div>':'<div class="fr-tot" style="color:#9ca3af">Valores ainda não lançados</div>';
     return '<div class="fr" id="fr'+i+'"><div class="fr-top"><span><b>CTE '+esc(f.cte)+'</b>'+(f.nf?' · NF '+esc(f.nf):'')+'<br><small style="color:#6b7280">'+esc(f.motorista)+' · '+esc(f.placa)+' · '+esc(f.tipo)+'</small></span>'+
-      '<span class="bts2">'+(f.token?'<a class="bed bwa" href="'+esc(whatsAvulso(f))+'" target="_blank" title="Reenviar link pelo WhatsApp">📲 Reenviar</a>':'')+'<button class="bed" data-i="'+i+'">✏️ Editar</button></span></div>'+tot+'<div style="margin-top:6px"><span class="tag '+cls+'">'+esc(f.status)+'</span>'+(f.pallete?' <span class="tag pl">Pallete: '+esc(f.pallete)+'</span>':'')+'</div><div class="edbox"></div></div>';
+      '<span class="bts2">'+(f.token?'<a class="bed bwa" href="'+esc(whatsAvulso(f))+'" target="_blank" title="Reenviar link pelo WhatsApp">📲 Reenviar</a>':'')+'<button class="bed" data-i="'+i+'">✏️ Editar</button></span></div>'+tot+'<div style="margin-top:6px"><span class="tag '+cls+'">'+esc(f.status)+'</span>'+(f.pallete?' <span class="tag pl">Pallete: '+esc(f.pallete)+'</span>':'')+(f.entregas?' <span class="tag pl">Canhotos '+f.entregas.filter(function(e){return e.enviado;}).length+'/'+f.entregas.length+'</span>':'')+'</div><div class="edbox"></div></div>';
   }).join('');
   [].forEach.call(el.querySelectorAll('button.bed'),function(b){b.onclick=function(){abrirEdicao(+b.dataset.i);};});
 }
@@ -329,7 +350,8 @@ function abrirEdicao(i){
   [].forEach.call(document.querySelectorAll('.edbox'),function(x){if(x!==box)x.innerHTML='';});
   if(box.innerHTML){box.innerHTML='';return;}
   var v=f.valores||{}, fmt=function(x){return (x===''||x==null)?'':Number(x).toFixed(2).replace('.',',');};
-  box.innerHTML='<div class="ed"><label>Nº da Nota Fiscal</label><input id="edNF" inputmode="numeric" style="text-align:left" value="'+esc(f.nf)+'">'+
+  box.innerHTML='<div class="ed"><label>CTE (mais de um: separe com /)</label><input id="edCTE" inputmode="numeric" style="text-align:left" value="'+esc(f.cte)+'">'+
+    '<label>Nota(s) Fiscal(is) (mais de uma: separe com /)</label><input id="edNF" inputmode="numeric" style="text-align:left" value="'+esc(f.nf)+'">'+
     '<div class="g">'+CAMPOS.map(function(c,k){return '<div'+(c[0]==='Saldo de Frete'?' style="grid-column:1/3"':'')+'><label>'+c[0]+' (R$)'+(c[0]==='Saldo de Frete'?' <span id="edSaldoInfo" style="color:#6b7280;font-weight:normal"></span>':'')+'</label><input class="'+c[1]+'" data-k="'+c[0]+'" inputmode="decimal" placeholder="0,00" value="'+fmt(v[c[0]])+'"></div>';}).join('')+'</div>'+
     (f.token?'<label>Celular do motorista (WhatsApp) com DDD</label><input id="edCel" inputmode="tel" style="text-align:left" value="'+esc(f.celular||'')+'">':'')+
     '<label>Pallete</label><div class="plt">'+['' ].concat(PALLETE).map(function(o){return '<button type="button" data-p="'+o+'" class="'+((f.pallete||'')===o?'on':'')+'">'+(o||'—')+'</button>';}).join('')+'</div>'+
@@ -348,11 +370,11 @@ function abrirEdicao(i){
   document.getElementById('edSalvar').onclick=function(){
     var b=this, o=calc(); b.disabled=true; b.textContent='Salvando…'; document.getElementById('edErr').textContent='';
     var env={};for(var k in o)env[k]=o[k]; if(temTerceiro(o)) env['Saldo de Frete']=''; /* planilha calcula */
-    var dEd={cte:f.cte,nf:document.getElementById('edNF').value.trim(),valores:env,pallete:pal};
+    var dEd={cte:f.cte,cteNovo:document.getElementById('edCTE').value.trim(),nf:document.getElementById('edNF').value.trim(),valores:env,pallete:pal};
     var ec=document.getElementById('edCel'); if(ec) dEd.celular=ec.value.trim();
     chamar('editarFrete',[CFG.chave,dEd],function(r){
-      f.pallete=pal; if(ec) f.celular=ec.value.replace(/\D/g,'');
-      f.nf=document.getElementById('edNF').value.trim();
+      f.pallete=pal; if(ec) f.celular=ec.value.replace(/\D/g,''); if(r&&r.cte) f.cte=r.cte;
+      f.nf=document.getElementById('edNF').value.trim().split(/\s+e\s+|[\s,;\/|+]+/i).filter(String).join(' / ');
       CAMPOS.forEach(function(c){var t=String(o[c[0]]||'').trim();f.valores[c[0]]=t?numBR(t):'';});
       desenharLista(); var el=document.getElementById('fr'+i);
       el.insertAdjacentHTML('beforeend','<div class="msg ok salvo" style="margin:8px 0 0;padding:10px;font-size:14px">Valores salvos na planilha.'+(f.token?' Se mudou algo para o motorista, reenvie o link:':'')+'</div>'+(f.token?'<div class="salvo">'+botoesReenvio(f)+'</div>':''));
