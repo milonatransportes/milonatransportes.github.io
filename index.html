@@ -188,7 +188,7 @@ function mostrarCanhoto(){
       var sel = $('cteCanhoto');
       if (!fretesCanhoto.length) { $('btnCanhoto').classList.add('oculto'); sel.classList.add('oculto'); return; }
       sel.innerHTML = fretesCanhoto.map(function(f, i){
-        var o = document.createElement('option'); o.value = i; o.textContent = 'CTE ' + f.cte + (f.nf ? ' · NF ' + f.nf : ''); return o.outerHTML;
+        var o = document.createElement('option'); o.value = i; o.textContent = 'CTE ' + String(f.cte).split('#')[0] + (f.nf ? ' · NF ' + f.nf : ''); return o.outerHTML;
       }).join('');
       sel.classList.toggle('oculto', fretesCanhoto.length < 2);
       $('btnCanhoto').classList.remove('oculto');
@@ -225,7 +225,7 @@ function compCanhoto(file, cb){
           enviandoCanhoto = false; b.disabled = false;
           if (!r || !r.ok) { b.textContent = '📷 TENTAR DE NOVO'; resCanhoto('no', '<b>Não enviou.</b><br>' + esc(r && r.erro ? r.erro : 'Tente de novo.')); return; }
           if (r.aceito && !r.conferir) {
-            resCanhoto('ok', '<b>✅ Canhoto aprovado</b><br>' + esc(r.mensagem) + '<br>CTE ' + esc(frete.cte));
+            resCanhoto('ok', '<b>✅ Canhoto aprovado</b><br>' + esc(r.mensagem) + '<br>CTE ' + esc(String(frete.cte).split('#')[0]) + (frete.nf ? ' · NF ' + esc(frete.nf) : ''));
             b.textContent = '📄 ENTREGAR CANHOTO'; mostrarCanhoto();
           } else if (r.aceito) {
             resCanhoto('at', '<b>Foto recebida</b><br>' + esc(r.mensagem));
