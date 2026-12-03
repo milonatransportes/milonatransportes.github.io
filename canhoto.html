@@ -122,26 +122,26 @@ function chamar(fn,args,ok,falha,tentativa){
   var leitura=fn==='carregar';   /* só leitura pode repetir sozinha */
   var limite=setTimeout(function(){
     if(feito) return; if(ctrl) ctrl.abort();
-    if(leitura&&tentativa<2){feito=true;chamar(fn,args,ok,falha,2);return;}
-    erro('O sistema demorou para responder. Confira na lista se ficou salvo e, se não ficou, toque de novo.');
-  },fn==='enviarCanhoto'?90000:45000);
+    if(leitura&&tentativa<3){feito=true;chamar(fn,args,ok,falha,tentativa+1);return;}
+    erro(leitura?'O Google não respondeu. Puxe a tela para baixo para recarregar.':'O sistema demorou para responder. Confira na lista se ficou salvo e, se não ficou, toque de novo.');
+  },fn==='enviarCanhoto'?90000:(leitura?15000:40000));
   fetch(URL_ENVIO,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ctrl?ctrl.signal:undefined,body:JSON.stringify({token:TOKEN_ENVIO,acao:'canhoto_api',fn:fn,args:args})})
     .then(function(r){return r.text();})
     .then(function(t){
       if(feito) return; clearTimeout(limite);
       var r; try{r=JSON.parse(t);}catch(e){
-        if(leitura&&tentativa<2){feito=true;setTimeout(function(){chamar(fn,args,ok,falha,2);},1500);return;}
+        if(leitura&&tentativa<3){feito=true;setTimeout(function(){chamar(fn,args,ok,falha,tentativa+1);},1500);return;}
         erro('O Google não respondeu agora. Aguarde alguns segundos e toque de novo.');return;}
       if(r&&r.ok){feito=true;ok(r.res);} else erro(r&&r.erro);
     })
     .catch(function(){ if(feito) return; clearTimeout(limite);
-      if(leitura&&tentativa<2){feito=true;setTimeout(function(){chamar(fn,args,ok,falha,2);},1500);return;}
+      if(leitura&&tentativa<3){feito=true;setTimeout(function(){chamar(fn,args,ok,falha,tentativa+1);},1500);return;}
       erro('Sem conexão. Verifique a internet e tente de novo.');});
 }
 function erroGeral(m){$app.innerHTML='<div class="msg no"><h2>Ops</h2>'+esc(m)+'</div>';}
 
 /* ---------- atualização automática: o celular às vezes guarda a página antiga ---------- */
-var VERSAO='2026-12-03.16';
+var VERSAO='2026-12-03.17';
 function checarVersao(){
   try{
     fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
