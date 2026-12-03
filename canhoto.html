@@ -117,7 +117,7 @@ function sub(t){document.getElementById('sub').textContent=t;}
 function auth(){return {modo:CFG.modo,chave:CFG.chave,codigo:CFG.codigo,token:CFG.token};}
 /* Duas rotas: a ponte (abastecimento) e a reserva (servidor dos canhotos). Se uma não responder, tenta a outra. */
 var URL_RESERVA='https://script.google.com/macros/s/AKfycby0W6aeUGeKYTVClHRnU_1IPj2h7F0-sMiYGWrX81IKRjF2o1GLFFJ5MhexnFlmAPPclA/exec';
-var ROTAS=[URL_ENVIO,URL_RESERVA], rotaBoa=0;
+var ROTAS=[URL_RESERVA,URL_ENVIO], rotaBoa=0;   /* reserva (direta) primeiro; a ponte fica de apoio */
 function chamar(fn,args,ok,falha){
   var leitura=fn==='carregar', foto=fn==='enviarCanhoto';
   var maxTent=leitura?4:2, espera=foto?60000:(leitura?12000:25000), feito=false;
@@ -145,7 +145,7 @@ function chamar(fn,args,ok,falha){
 function erroGeral(m){$app.innerHTML='<div class="msg no"><h2>Ops</h2>'+esc(m)+'</div>';}
 
 /* ---------- atualização automática: o celular às vezes guarda a página antiga ---------- */
-var VERSAO='2026-12-03.18';
+var VERSAO='2026-12-03.19';
 function checarVersao(){
   try{
     fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
