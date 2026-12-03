@@ -224,11 +224,11 @@ function resultado(r){
 function telaAdm(d){
   sub('Administração · cadastro de fretes');
   var tipo='Casa';
-  var op=d.motoristas.map(function(m,i){return '<option value="'+i+'">'+esc(m.motorista)+' — '+esc(m.placa)+'</option>';}).join('');
+  var op=d.motoristas.map(function(m,i){return '<option value="'+i+'">'+esc(String(m.motorista).toUpperCase())+' — '+esc(m.placa)+'</option>';}).join('');
   var h='<div class="card"><div class="rot">Novo frete</div>'+
     '<div class="tabs"><button id="tCasa" class="on">Motorista da casa</button><button id="tAv">Motorista avulso</button></div>'+
     '<div id="fCasa"><label>Motorista</label><select id="selM"><option value="">Escolha…</option>'+op+'</select></div>'+
-    '<div id="fAv" class="oculto"><label>Motorista — digite para buscar ou cadastrar</label><input id="avNome" autocomplete="off" placeholder="Nome do motorista">'+
+    '<div id="fAv" class="oculto"><label>Motorista — digite para buscar ou cadastrar</label><input id="avNome" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" placeholder="NOME DO MOTORISTA">'+
     '<div id="avSug" class="sug oculto"></div><div id="avInfo" class="avinfo"></div>'+
     '<label>Placa</label><input id="avPlaca" autocapitalize="characters" autocomplete="off">'+
     '<label>Celular (WhatsApp) com DDD</label><input id="avCel" inputmode="tel" placeholder="62 99999-9999"></div>'+
@@ -251,7 +251,7 @@ function telaAdm(d){
     info.innerHTML=!q?(AV.length?AV.length+' motorista(s) cadastrado(s). Digite para buscar.':'Nenhum motorista cadastrado ainda.'):(exato?'<span class="ok">✓ Motorista cadastrado</span>':(achou.length?'Toque no motorista acima ou continue digitando para cadastrar um novo.':'<span class="novo">＋ Motorista novo — será cadastrado ao salvar o frete</span>'));
     [].forEach.call(sug.querySelectorAll('button'),function(b){b.onclick=function(){var m=AV[+b.dataset.i];nome.value=m.motorista;document.getElementById('avPlaca').value=m.placa;document.getElementById('avCel').value=m.celular;buscar();sug.className='sug oculto';};});
   }
-  nome.oninput=buscar; nome.onfocus=buscar; buscar(); sug.className='sug oculto';
+  nome.oninput=function(){var p=nome.selectionStart;nome.value=nome.value.toUpperCase();try{nome.setSelectionRange(p,p);}catch(e){}buscar();}; nome.onfocus=buscar; buscar(); sug.className='sug oculto';
   function setTipo(t){tipo=t;document.getElementById('tCasa').className=t==='Casa'?'on':'';document.getElementById('tAv').className=t==='Avulso'?'on':'';
     document.getElementById('fCasa').className=t==='Casa'?'':'oculto';document.getElementById('fAv').className=t==='Avulso'?'':'oculto';}
   document.getElementById('tCasa').onclick=function(){setTipo('Casa');};
@@ -260,7 +260,7 @@ function telaAdm(d){
     var v=function(id){return document.getElementById(id).value.trim();};
     var dados={tipo:tipo,cte:v('cte'),nf:v('nf')};
     if(tipo==='Casa'){var m=d.motoristas[v('selM')]; dados.motorista=m?m.motorista:''; dados.placa=m?m.placa:'';}
-    else {dados.motorista=v('avNome'); dados.placa=v('avPlaca'); dados.celular=v('avCel');}
+    else {dados.motorista=v('avNome').toUpperCase().replace(/\s+/g,' '); dados.placa=v('avPlaca'); dados.celular=v('avCel');}
     var b=this; b.disabled=true; b.textContent='Salvando…'; document.getElementById('erro').textContent='';
     chamar('cadastrarFrete',[CFG.chave,dados],function(r){
       if(r.tipo==='Avulso'){
