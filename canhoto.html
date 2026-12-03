@@ -76,9 +76,16 @@
   .nfl{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eef1f5;font-size:17px}
   .nfl:last-child{border:0}
   .nfb+.nfb{margin-top:10px}
-  .bts2{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-  .bed.bwa{border-color:#1DA851;color:#128C3E;text-decoration:none}
-  .reenv{margin-top:8px}.reenv .btn{margin:0 0 8px}
+  .bts2{display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end;flex:none}
+  .bwa{display:inline-flex;align-items:center;justify-content:center;width:38px;border:1.5px solid #1DA851;border-radius:8px;text-decoration:none;font-size:18px;background:#fff}
+  .reenv{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+  .mini{display:inline-block;border:1.5px solid var(--azul2);background:#fff;color:var(--azul2);font:inherit;font-size:14px;font-weight:bold;border-radius:8px;padding:7px 12px;text-decoration:none;cursor:pointer}
+  .mini.wpp{border-color:#1DA851;color:#128C3E}
+  button.tag{border:0;font:inherit;font-size:13px;font-weight:bold;cursor:pointer;padding:6px 12px}
+  .tag.cf.btconf{background:#C62828;color:#fff}
+  .ed.conf{border-color:#E57373;background:#FFF6F5}
+  .vfoto{display:block;padding:10px 12px;margin-bottom:6px;border:1px solid #d5dbe6;border-radius:8px;background:#fff;color:var(--azul2);font-weight:bold;text-decoration:none}
+  .vfoto small{font-weight:normal;color:#6b7280}
   .sug{border:1px solid #d5dbe6;border-radius:10px;margin-top:6px;overflow:hidden;background:#fff}
   .sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f5;background:#fff;padding:11px 12px;font:inherit;cursor:pointer}
   .sug button:last-child{border-bottom:0}.sug button:hover{background:#f3f6fb}
@@ -158,19 +165,19 @@ function telaAvulso(d){
     h+='<div class="msg ok"><h2>✅ Canhoto aprovado</h2>Entrega registrada em '+esc(f.entrega)+'. O saldo do frete foi liberado.</div>';
     $app.innerHTML=h; return;
   }
-  if(f.status==='Conferir ADM'){
-    h+='<div class="msg at"><h2>Foto recebida</h2>A administração está conferindo o seu canhoto.</div>';
-    $app.innerHTML=h; return;
-  }
   if(f.entregas){
     var falta=f.entregas.filter(function(e){return !e.enviado;});
     h+='<div class="card"><div class="rot">Canhotos — um para cada nota fiscal</div>'+f.entregas.map(function(e){
-      return '<div class="nfl"><span>NF <b>'+esc(e.nf)+'</b></span>'+(e.enviado?'<span class="tag ok">✓ Enviado</span>':'<span class="tag ab">Falta enviar</span>')+'</div>';}).join('')+'</div>';
+      return '<div class="nfl"><span>NF <b>'+esc(e.nf)+'</b></span>'+(e.ok?'<span class="tag ok">✓ Conferido</span>':(e.enviado?'<span class="tag cf">Em conferência</span>':'<span class="tag ab">Falta enviar</span>'))+'</div>';}).join('')+'</div>';
     falta.forEach(function(e,k){h+='<button class="btn nfb" data-nf="'+esc(e.nf)+'">📷 ENTREGAR CANHOTO DA NF '+esc(e.nf)+'</button>';});
     $app.innerHTML=h;
     [].forEach.call($app.querySelectorAll('.nfb'),function(b){b.onclick=function(){
       var g={};for(var k in f)g[k]=f[k]; g.cteBase=f.cte; g.cte=f.cte+'#'+b.dataset.nf; g.nf=b.dataset.nf; telaFoto(g,iniciar);};});
     return;
+  }
+  if(f.status==='Conferir ADM'){
+    h+='<div class="msg at"><h2>Foto recebida</h2>A administração está conferindo o seu canhoto.</div>';
+    $app.innerHTML=h; return;
   }
   h+='<button class="btn" id="entregar">📷 ENTREGAR CANHOTO</button>';
   $app.innerHTML=h;
@@ -323,8 +330,8 @@ function whatsAvulso(f){
 }
 function botoesReenvio(f){
   if(!f.token) return '';
-  return '<div class="reenv"><a class="btn wpp" href="'+esc(whatsAvulso(f))+'" target="_blank">📲 REENVIAR LINK PELO WHATSAPP</a>'+
-    '<button type="button" class="btn sec cpl" data-l="'+esc(linkAvulso(f))+'">Copiar link</button></div>';
+  return '<div class="reenv"><a class="mini wpp" href="'+esc(whatsAvulso(f))+'" target="_blank">📲 Reenviar pelo WhatsApp</a>'+
+    '<button type="button" class="mini cpl" data-l="'+esc(linkAvulso(f))+'">Copiar link</button></div>';
 }
 function ligarCopiar(el){[].forEach.call(el.querySelectorAll('.cpl'),function(b){b.onclick=function(){try{navigator.clipboard.writeText(b.dataset.l);b.textContent='Link copiado ✓';}catch(e){b.textContent=b.dataset.l;}};});}
 /* Frete Terceiro não entra no total: ele é pago em Adiantamento + Pedágio + Saldo. */
@@ -339,12 +346,35 @@ function desenharLista(){
   var el=document.getElementById('lista'); if(!el) return;
   if(!FRETES.length){el.innerHTML='<p class="dica">Nenhum frete cadastrado ainda.</p>';return;}
   el.innerHTML=FRETES.map(function(f,i){
-    var cls=(f.status==='Saldo liberado'||f.status==='Entregue')?'ok':(f.status==='Conferir ADM'?'cf':'ab');
+    var cls=(f.status==='Saldo liberado'||f.status==='Entregue'||f.status==='Entrega parcial OK')?'ok':(f.status==='Conferir ADM'?'cf':'ab');
+    var stTag=f.status==='Conferir ADM'?'<button type="button" class="tag cf btconf" data-i="'+i+'">🔴 Conferir ADM ›</button>':'<span class="tag '+cls+'">'+(cls==='ok'?'🟢 ':'')+esc(f.status)+'</span>';
     var tot=temValor(f.valores)?'<div class="fr-tot">Recebido '+brl(numBR(f.valores['Frete Recebido']))+' · Total líquido <b style="color:'+(totalDe(f.valores)<0?'#B71C1C':'#1B5E20')+'">'+brl(totalDe(f.valores))+'</b></div>':'<div class="fr-tot" style="color:#9ca3af">Valores ainda não lançados</div>';
     return '<div class="fr" id="fr'+i+'"><div class="fr-top"><span><b>CTE '+esc(f.cte)+'</b>'+(f.nf?' · NF '+esc(f.nf):'')+'<br><small style="color:#6b7280">'+esc(f.motorista)+' · '+esc(f.placa)+' · '+esc(f.tipo)+'</small></span>'+
-      '<span class="bts2">'+(f.token?'<a class="bed bwa" href="'+esc(whatsAvulso(f))+'" target="_blank" title="Reenviar link pelo WhatsApp">📲 Reenviar</a>':'')+'<button class="bed" data-i="'+i+'">✏️ Editar</button></span></div>'+tot+'<div style="margin-top:6px"><span class="tag '+cls+'">'+esc(f.status)+'</span>'+(f.pallete?' <span class="tag pl">Pallete: '+esc(f.pallete)+'</span>':'')+(f.entregas?' <span class="tag pl">Canhotos '+f.entregas.filter(function(e){return e.enviado;}).length+'/'+f.entregas.length+'</span>':'')+'</div><div class="edbox"></div></div>';
+      '<span class="bts2">'+(f.token?'<a class="bwa" href="'+esc(whatsAvulso(f))+'" target="_blank" title="Reenviar link pelo WhatsApp" aria-label="Reenviar link pelo WhatsApp">📲</a>':'')+'<button class="bed" data-i="'+i+'">✏️ Editar</button></span></div>'+tot+'<div style="margin-top:6px">'+stTag+(f.pallete?' <span class="tag pl">Pallete: '+esc(f.pallete)+'</span>':'')+(f.entregas?' <span class="tag pl">Canhotos '+f.entregas.filter(function(e){return e.enviado;}).length+'/'+f.entregas.length+'</span>':'')+'</div><div class="edbox"></div></div>';
   }).join('');
   [].forEach.call(el.querySelectorAll('button.bed'),function(b){b.onclick=function(){abrirEdicao(+b.dataset.i);};});
+  [].forEach.call(el.querySelectorAll('.btconf'),function(b){b.onclick=function(){abrirConferencia(+b.dataset.i);};});
+}
+/* Mateus confere a foto do canhoto e dá OK */
+function abrirConferencia(i){
+  var f=FRETES[i], box=document.querySelector('#fr'+i+' .edbox');
+  [].forEach.call(document.querySelectorAll('.edbox'),function(x){if(x!==box)x.innerHTML='';});
+  if(box.innerHTML){box.innerHTML='';return;}
+  var pend=(f.fotos||[]).filter(function(p){return p.conferir;});
+  var lista=pend.length?pend.map(function(p){return '<a class="vfoto" href="'+esc(p.url)+'" target="_blank">📄 Ver foto'+(p.nf?' da NF '+esc(p.nf):' do canhoto')+(p.quando?' <small>('+esc(p.quando)+')</small>':'')+'</a>';}).join(''):'<p class="dica">Foto disponível na planilha (coluna Foto Canhoto).</p>';
+  box.innerHTML='<div class="ed conf"><div class="rot" style="margin:0 0 6px">Conferir canhoto</div>'+lista+
+    '<p class="dica" style="margin:8px 0">Confira se o canhoto está legível, assinado e com a NF certa. Ao dar OK, '+
+    (f.entregas&&f.entregas.filter(function(e){return !e.enviado;}).length?'esta entrega fica verde e o motorista segue para a próxima.':(f.tipo==='Avulso'?'o saldo do frete é liberado.':'a entrega fica concluída.'))+'</p>'+
+    '<div class="erro" id="cfErr"></div><div class="bts"><button class="btn" id="cfOk">✅ OK, CONFERIDO</button><button class="btn sec" id="cfCanc">Fechar</button></div></div>';
+  document.getElementById('cfCanc').onclick=function(){box.innerHTML='';};
+  document.getElementById('cfOk').onclick=function(){
+    var b=this; b.disabled=true; b.textContent='Salvando…';
+    chamar('aprovarCanhoto',[CFG.chave,f.cte],function(r){
+      f.status=r.status; if(r.entregas) f.entregas=r.entregas;
+      (f.fotos||[]).forEach(function(p){p.conferir=false;});
+      desenharLista();
+    },function(m){b.disabled=false;b.textContent='✅ OK, CONFERIDO';document.getElementById('cfErr').textContent=m;});
+  };
 }
 function abrirEdicao(i){
   var f=FRETES[i], box=document.querySelector('#fr'+i+' .edbox');
