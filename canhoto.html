@@ -71,6 +71,12 @@
   .demo button{background:#333;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-size:12px}
   .demo button.on{background:#2E7D32}
   .oculto{display:none}
+  .sug{border:1px solid #d5dbe6;border-radius:10px;margin-top:6px;overflow:hidden;background:#fff}
+  .sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f5;background:#fff;padding:11px 12px;font:inherit;cursor:pointer}
+  .sug button:last-child{border-bottom:0}.sug button:hover{background:#f3f6fb}
+  .sug b{display:block;font-size:16px}.sug small{color:#6b7280}
+  .avinfo{font-size:13px;color:#6b7280;margin-top:6px;min-height:16px}
+  .avinfo .ok{color:#1B5E20;font-weight:bold}.avinfo .novo{color:#2E5597;font-weight:bold}
 </style>
 </head>
 <body>
@@ -222,7 +228,8 @@ function telaAdm(d){
   var h='<div class="card"><div class="rot">Novo frete</div>'+
     '<div class="tabs"><button id="tCasa" class="on">Motorista da casa</button><button id="tAv">Motorista avulso</button></div>'+
     '<div id="fCasa"><label>Motorista</label><select id="selM"><option value="">Escolha…</option>'+op+'</select></div>'+
-    '<div id="fAv" class="oculto"><label>Nome do motorista</label><input id="avNome" autocomplete="off">'+
+    '<div id="fAv" class="oculto"><label>Motorista — digite para buscar ou cadastrar</label><input id="avNome" autocomplete="off" placeholder="Nome do motorista">'+
+    '<div id="avSug" class="sug oculto"></div><div id="avInfo" class="avinfo"></div>'+
     '<label>Placa</label><input id="avPlaca" autocapitalize="characters" autocomplete="off">'+
     '<label>Celular (WhatsApp) com DDD</label><input id="avCel" inputmode="tel" placeholder="62 99999-9999"></div>'+
     '<label>CTE</label><input id="cte" inputmode="numeric" autocomplete="off">'+
@@ -232,6 +239,19 @@ function telaAdm(d){
     '<div class="card"><div class="rot">Fretes</div><div id="lista"></div></div>';
   $app.innerHTML=h;
   FRETES=d.fretes; desenharLista();
+  var AV=d.avulsos||[];
+  var nome=document.getElementById('avNome'), sug=document.getElementById('avSug'), info=document.getElementById('avInfo');
+  var nrm=function(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();};
+  function buscar(){
+    var q=nrm(nome.value);
+    var achou=AV.filter(function(m){return !q||nrm(m.motorista).indexOf(q)>-1||nrm(m.placa).indexOf(q)>-1;}).slice(0,8);
+    var exato=AV.some(function(m){return nrm(m.motorista)===q;});
+    sug.innerHTML=achou.map(function(m){var i=AV.indexOf(m);return '<button type="button" data-i="'+i+'"><b>'+esc(m.motorista)+'</b><small>'+esc(m.placa)+(m.celular?' · '+esc(m.celular):'')+'</small></button>';}).join('');
+    sug.className='sug'+(achou.length&&!exato?'':' oculto');
+    info.innerHTML=!q?(AV.length?AV.length+' motorista(s) cadastrado(s). Digite para buscar.':'Nenhum motorista cadastrado ainda.'):(exato?'<span class="ok">✓ Motorista cadastrado</span>':(achou.length?'Toque no motorista acima ou continue digitando para cadastrar um novo.':'<span class="novo">＋ Motorista novo — será cadastrado ao salvar o frete</span>'));
+    [].forEach.call(sug.querySelectorAll('button'),function(b){b.onclick=function(){var m=AV[+b.dataset.i];nome.value=m.motorista;document.getElementById('avPlaca').value=m.placa;document.getElementById('avCel').value=m.celular;buscar();sug.className='sug oculto';};});
+  }
+  nome.oninput=buscar; nome.onfocus=buscar; buscar(); sug.className='sug oculto';
   function setTipo(t){tipo=t;document.getElementById('tCasa').className=t==='Casa'?'on':'';document.getElementById('tAv').className=t==='Avulso'?'on':'';
     document.getElementById('fCasa').className=t==='Casa'?'':'oculto';document.getElementById('fAv').className=t==='Avulso'?'':'oculto';}
   document.getElementById('tCasa').onclick=function(){setTipo('Casa');};
@@ -252,7 +272,7 @@ function telaAdm(d){
       b.disabled=false; b.textContent='CADASTRAR FRETE';
       var res=document.getElementById('res');
       if(r.tipo==='Avulso'){
-        res.innerHTML='<div class="msg ok"><h2>Frete cadastrado</h2>Agora envie o link para '+esc(dados.motorista)+':'+
+        res.innerHTML='<div class="msg ok"><h2>Frete cadastrado</h2>'+(r.novo?esc(dados.motorista)+' foi incluído no cadastro de motoristas.<br>':'')+'Agora envie o link para '+esc(dados.motorista)+':'+
           '<div class="linkbox">'+esc(r.link)+'</div></div>'+
           '<a class="btn wpp" href="'+esc(r.whatsapp)+'" target="_blank">ENVIAR PELO WHATSAPP</a>'+
           '<button class="btn sec" id="copiar">Copiar link</button><div style="height:14px"></div>';
@@ -262,7 +282,7 @@ function telaAdm(d){
       }
       ['cte','nf','avNome','avPlaca','avCel'].forEach(function(id){document.getElementById(id).value='';});
       res.scrollIntoView({behavior:'smooth'});
-      chamar('carregar',[auth()],function(n){FRETES=n.fretes;desenharLista();},function(){});
+      chamar('carregar',[auth()],function(n){FRETES=n.fretes;desenharLista();AV=n.avulsos||AV;buscar();sug.className='sug oculto';},function(){});
     },function(m){b.disabled=false;b.textContent='CADASTRAR FRETE';document.getElementById('erro').textContent=m;});
   };
 }
