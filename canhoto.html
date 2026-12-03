@@ -112,12 +112,28 @@ var estado = { frete: null, foto: null };
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function sub(t){document.getElementById('sub').textContent=t;}
 function auth(){return {modo:CFG.modo,chave:CFG.chave,codigo:CFG.codigo,token:CFG.token};}
-function chamar(fn,args,ok,falha){
-  var erro=function(m){(falha||erroGeral)(m||'Sem conexão. Tente de novo.');};
-  fetch(URL_ENVIO,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:TOKEN_ENVIO,acao:'canhoto_api',fn:fn,args:args})})
-    .then(function(r){return r.json();})
-    .then(function(r){ if(r&&r.ok) ok(r.res); else erro(r&&r.erro); })
-    .catch(function(){erro('Sem conexão. Verifique a internet e tente de novo.');});
+function chamar(fn,args,ok,falha,tentativa){
+  tentativa=tentativa||1;
+  var feito=false, ctrl=window.AbortController?new AbortController():null;
+  var erro=function(m){if(feito)return;feito=true;try{(falha||erroGeral)(m||'Sem conexão. Tente de novo.');}catch(e){}};
+  var leitura=fn==='carregar';   /* só leitura pode repetir sozinha */
+  var limite=setTimeout(function(){
+    if(feito) return; if(ctrl) ctrl.abort();
+    if(leitura&&tentativa<2){feito=true;chamar(fn,args,ok,falha,2);return;}
+    erro('O sistema demorou para responder. Confira na lista se ficou salvo e, se não ficou, toque de novo.');
+  },fn==='enviarCanhoto'?90000:45000);
+  fetch(URL_ENVIO,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ctrl?ctrl.signal:undefined,body:JSON.stringify({token:TOKEN_ENVIO,acao:'canhoto_api',fn:fn,args:args})})
+    .then(function(r){return r.text();})
+    .then(function(t){
+      if(feito) return; clearTimeout(limite);
+      var r; try{r=JSON.parse(t);}catch(e){
+        if(leitura&&tentativa<2){feito=true;setTimeout(function(){chamar(fn,args,ok,falha,2);},1500);return;}
+        erro('O Google não respondeu agora. Aguarde alguns segundos e toque de novo.');return;}
+      if(r&&r.ok){feito=true;ok(r.res);} else erro(r&&r.erro);
+    })
+    .catch(function(){ if(feito) return; clearTimeout(limite);
+      if(leitura&&tentativa<2){feito=true;setTimeout(function(){chamar(fn,args,ok,falha,2);},1500);return;}
+      erro('Sem conexão. Verifique a internet e tente de novo.');});
 }
 function erroGeral(m){$app.innerHTML='<div class="msg no"><h2>Ops</h2>'+esc(m)+'</div>';}
 
