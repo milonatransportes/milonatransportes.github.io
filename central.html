@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milona Central</title>
+<meta name="apple-mobile-web-app-title" content="Milona Central">
+<meta name="theme-color" content="#0B3A5B">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<style>
+  :root { --azul: #0B3A5B; --laranja: #F28C28; --card: rgba(255,255,255,.08); --borda: rgba(255,255,255,.22); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--azul); color: #fff; font-family: Arial, Helvetica, sans-serif; padding: 24px 16px 40px; }
+  .topo { text-align: center; margin-bottom: 18px; }
+  .topo img { width: 72px; height: 72px; border-radius: 16px; }
+  h1 { font-size: 22px; margin: 10px 0 2px; }
+  .sub { opacity: .75; font-size: 14px; margin: 0; }
+  .grade { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .05em; display: flex; align-items: center; gap: 8px; }
+  .tag { background: var(--laranja); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 99px; letter-spacing: 0; text-transform: none; }
+  .card a { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(255,255,255,.1);
+            border: 1px solid var(--borda); color: #fff; text-decoration: none; padding: 13px 14px; border-radius: 10px; margin-top: 8px; font-size: 16px; }
+  .card a:hover { background: rgba(255,255,255,.18); }
+  .card a.dest { background: var(--laranja); border-color: var(--laranja); font-weight: bold; }
+  .card a span { opacity: .75; font-size: 13px; white-space: nowrap; }
+  .card a small { display: block; opacity: .75; font-size: 12px; font-weight: normal; margin-top: 2px; }
+  .msg { text-align: center; opacity: .8; }
+  .erro { color: #FFD2D2; }
+</style>
+</head>
+<body>
+  <div class="topo">
+    <img src="icone-192.png" alt="">
+    <h1>Milona · Eliege — Central de Planilhas</h1>
+    <p class="sub" id="sub">Carregando…</p>
+  </div>
+  <div class="grade" id="grade"></div>
+<script>
+  const API = 'https://script.google.com/macros/s/AKfycbxq5VLJoMThYoqCzFz3CIzXZlp6BX3E_EpmFKdbGoBpMEzLxkhOTqw0I_drvGXNKXokwQ/exec?acao=painel';
+  const PLAN = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit';
+  // Planilhas que não são separadas por mês (uma só, sempre atualizada)
+  const FIXAS = [
+    { nome: 'Contas a pagar', obs: 'Boletos e pagamentos (Milona e Eliege)', url: PLAN('1Wvhy04IrLVMtBo-c-zfiTUDSpwv9t8PmICk5bmFQUQ8') },
+    { nome: 'Controle de Fretes', obs: 'Despesas por frete e canhotos', url: PLAN('1eBbP2qc2RzLW8Yu_gyhLNWdIi32Dco_Lr-MsxcnX0BA') }
+  ];
+  const grade = document.getElementById('grade'), sub = document.getElementById('sub');
+  const link = (l, dest) => '<a' + (dest ? ' class="dest"' : '') + ' href="' + l.url + '" target="_blank" rel="noopener"><div>' + l.nome +
+    (l.obs ? '<small>' + l.obs + '</small>' : '') + '</div><span>abrir ›</span></a>';
+  const card = (titulo, tag, links) => '<section class="card"><h2>' + titulo + (tag ? ' <span class="tag">' + tag + '</span>' : '') + '</h2>' + links + '</section>';
+  fetch(API).then(r => r.json()).then(j => {
+    if (!j.ok) throw new Error(j.erro || 'erro');
+    sub.textContent = 'Mês atual: ' + j.mes;
+    let html = card(j.mes, 'mês atual', link({ nome: 'Controle de Abastecimentos e Despesas', obs: 'Painel Geral + abas dos motoristas', url: j.url }, true));
+    html += card('Planilhas gerais', 'todos os meses', FIXAS.map(l => link(l)).join(''));
+    (j.anteriores || []).forEach(m => {
+      html += card(m.mes, 'fechado', link({ nome: 'Controle de Abastecimentos e Despesas', obs: 'Consulta do mês', url: m.url }));
+    });
+    grade.innerHTML = html;
+  }).catch(() => {
+    sub.innerHTML = '<span class="erro">Não consegui carregar os meses agora (confira a internet).</span>';
+    grade.innerHTML = card('Planilhas gerais', 'todos os meses', FIXAS.map(l => link(l)).join(''));
+  });
+</script>
+</body>
+</html>
