@@ -87,6 +87,9 @@
   button.tag{border:0;font:inherit;font-size:13px;font-weight:bold;cursor:pointer;padding:6px 12px}
   .tag.cf.btconf{background:#C62828;color:#fff}
   .ed.conf{border-color:#E57373;background:#FFF6F5}
+  .btn.rec{background:#fff;color:#B71C1C;border:2px solid #E57373;margin-top:10px;font-size:15px}
+  .mots{display:grid;gap:6px}
+  .mots button{text-align:left;padding:11px 12px;border:1.5px solid #E57373;background:#fff;color:#B71C1C;border-radius:8px;font:inherit;font-weight:bold;cursor:pointer}
   .vfoto{display:block;padding:10px 12px;margin-bottom:6px;border:1px solid #d5dbe6;border-radius:8px;background:#fff;color:var(--azul2);font-weight:bold;text-decoration:none}
   .vfoto small{font-weight:normal;color:#6b7280}
   .sug{border:1px solid #d5dbe6;border-radius:10px;margin-top:6px;overflow:hidden;background:#fff}
@@ -145,7 +148,7 @@ function chamar(fn,args,ok,falha){
 function erroGeral(m){$app.innerHTML='<div class="msg no"><h2>Ops</h2>'+esc(m)+'</div>';}
 
 /* ---------- atualização automática: o celular às vezes guarda a página antiga ---------- */
-var VERSAO='2026-12-03.19';
+var VERSAO='2026-12-04.20';
 function checarVersao(){
   try{
     fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -403,8 +406,26 @@ function abrirConferencia(i){
   box.innerHTML='<div class="ed conf"><div class="rot" style="margin:0 0 6px">Conferir canhoto</div>'+lista+
     '<p class="dica" style="margin:8px 0">Confira se o canhoto está legível, assinado e com a NF certa. Ao dar OK, '+
     (f.entregas&&f.entregas.filter(function(e){return !e.enviado;}).length?'esta entrega fica verde e o motorista segue para a próxima.':(f.tipo==='Avulso'?'o saldo do frete é liberado.':'a entrega fica concluída.'))+'</p>'+
-    '<div class="erro" id="cfErr"></div><div class="bts"><button class="btn" id="cfOk">✅ OK, CONFERIDO</button><button class="btn sec" id="cfCanc">Fechar</button></div></div>';
+    '<div class="erro" id="cfErr"></div><div class="bts"><button class="btn" id="cfOk">✅ OK, CONFERIDO</button><button class="btn sec" id="cfCanc">Fechar</button></div>'+
+    '<button type="button" class="btn rec" id="cfRec">❌ RECUSAR FOTO (pedir outra)</button>'+
+    '<div id="cfMot" class="oculto"><label>Motivo da recusa</label><div class="mots">'+
+    ['Foto ilegível / desfocada','Canhoto errado ou de outra NF','Sem assinatura ou sem data','Mais de um canhoto na mesma foto'].map(function(m){return '<button type="button" data-m="'+m+'">'+m+'</button>';}).join('')+'</div></div></div>';
   document.getElementById('cfCanc').onclick=function(){box.innerHTML='';};
+  document.getElementById('cfRec').onclick=function(){document.getElementById('cfMot').className='';this.className='btn rec oculto';};
+  [].forEach.call(box.querySelectorAll('.mots button'),function(mb){mb.onclick=function(){
+    var motivo=mb.dataset.m; [].forEach.call(box.querySelectorAll('.mots button'),function(x){x.disabled=true;}); mb.textContent='Salvando…';
+    chamar('recusarCanhoto',[CFG.chave,f.cte,motivo],function(r){
+      f.status=r.status; if(r.entregas) f.entregas=r.entregas;
+      f.fotos=(f.fotos||[]).filter(function(p){return !p.conferir;});
+      desenharLista(); var el=document.getElementById('fr'+i);
+      var aviso='<div class="msg at salvo" style="margin:8px 0 0;padding:10px;font-size:14px">Foto recusada ('+esc(motivo)+'). O frete voltou para "Aguardando canhoto".'+(f.token?' Avise o motorista para enviar outra foto:':(f.tipo==='Casa'?' Avise o motorista: ele envia a nova foto pelo app.':''))+'</div>';
+      if(f.token){
+        var msg='Olá '+String(f.motorista).split(' ')[0]+', aqui é da Milona Transportes.\nA foto do canhoto do CTE '+f.cte+' não foi aceita: '+motivo+'.\nPor favor, tire uma NOVA foto, nítida e só de um canhoto por vez, pelo mesmo link:\n'+linkAvulso(f);
+        aviso+='<div class="salvo reenv"><a class="mini wpp" target="_blank" href="'+esc('https://wa.me/55'+String(f.celular||'').replace(/\D/g,'')+'?text='+encodeURIComponent(msg))+'">📲 Pedir nova foto pelo WhatsApp</a></div>';
+      }
+      el.insertAdjacentHTML('beforeend',aviso);
+    },function(m){[].forEach.call(box.querySelectorAll('.mots button'),function(x){x.disabled=false;x.textContent=x.dataset.m;});document.getElementById('cfErr').textContent=m;});
+  };});
   document.getElementById('cfOk').onclick=function(){
     var b=this; b.disabled=true; b.textContent='Salvando…';
     chamar('aprovarCanhoto',[CFG.chave,f.cte],function(r){
